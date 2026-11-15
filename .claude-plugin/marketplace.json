@@ -1,0 +1,12 @@
+{
+  "name": "reelvet",
+  "owner": { "name": "mohammed2345353" },
+  "plugins": [
+    {
+      "name": "reelvet",
+      "source": "./",
+      "description": "Vet AI-tool reels before you trust them.",
+      "version": "1.0.0"
+    }
+  ]
+}
