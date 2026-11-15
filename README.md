@@ -6,7 +6,7 @@ A Claude Code skill that vets short videos about AI tools before you trust them.
 
 Paste a link to an Instagram Reel, TikTok, YouTube Short or X video, and Claude does the rest:
 
-1. **Reads the post.** It takes the caption. If the caption is thin, it downloads **audio only** and transcribes it **locally** with faster-whisper, with no paid API.
+1. **Reads the post.** It takes the caption. If the caption is thin or just bait ("comment X and I'll DM you"), it downloads **audio only** and transcribes it **locally** with faster-whisper, with no paid API.
 2. **Sorts it.** Does the post recommend tools, or teach instructions?
 3. **Vets every tool.** It finds the official GitHub repo, then checks stars, license and last activity. It also checks whether the tool is **already installed**, flags paid API keys, credit spend and account-ban risks, and scans skills and plugins with [NVIDIA SkillSpector](https://github.com/NVIDIA/SkillSpector). Finally it compares the post's claims with the README.
 4. **Gives a verdict.** One table: ✅ install · ✔️ already installed · ⚠️ not now · ❌ skip.

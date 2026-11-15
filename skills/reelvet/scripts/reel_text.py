@@ -9,11 +9,21 @@ import argparse, json, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
 
 MIN_CAPTION_WORDS = 25  # below this, a caption rarely carries the actual instructions
+# "comment X and I'll DM you the link": the real steps are in the audio, not the caption
+BAIT = re.compile(
+    r"\bcomment\b|\blink in (my )?bio\b|\bDM\b|\bsend you\b|\bin the comments\b"
+    r"|كومنت|كومينت|بالتعليق|علّق|علق|اكتب\s*«?\S+»?\s*(بال|في ال)?(كومنت|تعليق)"
+    r"|على الخاص|بالخاص|بالبايو|ببعتلك|ابعتلك|أرسلك|ارسلك|اترك تعليق",
+    re.IGNORECASE)
+
+
+def is_bait(caption: str) -> bool:
+    return bool(BAIT.search(caption or ""))
 
 
 def needs_transcript(caption: str) -> bool:
     words = re.sub(r"#\S+|@\S+|https?://\S+", " ", caption or "").split()
-    return len(words) < MIN_CAPTION_WORDS
+    return len(words) < MIN_CAPTION_WORDS or is_bait(caption)
 
 
 def run(cmd):
@@ -60,7 +70,7 @@ def main():
     m = meta(a.url)
     caption = m.get("description") or ""
     res = {"url": a.url, "uploader": m.get("uploader"), "caption": caption,
-           "source": "caption", "transcript": None, "language": None}
+           "source": "caption", "bait": is_bait(caption), "transcript": None, "language": None}
     if a.force_transcript or needs_transcript(caption):
         out = Path(a.out) if a.out else Path(tempfile.mkdtemp(prefix="reelvet-"))
         res["transcript"], res["language"] = transcribe(a.url, out, a.model)
@@ -74,6 +84,11 @@ if __name__ == "__main__":
         assert needs_transcript("")
         assert needs_transcript("Great tip! #ai #website @someone https://x.y")
         assert not needs_transcript(" ".join(["word"] * 30))
+        long_text = " ".join(["word"] * 30)
+        assert needs_transcript(long_text + " Comment WEBSITE and I'll send you the link")
+        assert needs_transcript("اكتب دليل بالكومنت وببعتلك كل خطوات الإعداد " + long_text)
+        assert needs_transcript(long_text + " اكتب «website» بالكومنتات")
+        assert not is_bait("Install it with npm and restart the editor")
         print("selftest ok")
     else:
         main()
