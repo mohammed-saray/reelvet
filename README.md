@@ -18,7 +18,7 @@ Nothing is installed or saved without your approval. Captions and transcripts ar
 ## Install
 
 ```bash
-claude plugin marketplace add mohammed2345353/reelvet
+claude plugin marketplace add mohammed-saray/reelvet
 claude plugin install reelvet@reelvet
 ```
 

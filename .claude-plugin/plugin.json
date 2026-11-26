@@ -2,9 +2,9 @@
   "name": "reelvet",
   "version": "1.1.0",
   "description": "Vet AI-tool reels before you trust them: caption or local transcript, GitHub facts, security scan, keep/skip verdict, approved installs, and instructions saved as rules.",
-  "author": { "name": "mohammed2345353" },
-  "homepage": "https://github.com/mohammed2345353/reelvet",
-  "repository": "https://github.com/mohammed2345353/reelvet",
+  "author": { "name": "mohammed-saray" },
+  "homepage": "https://github.com/mohammed-saray/reelvet",
+  "repository": "https://github.com/mohammed-saray/reelvet",
   "license": "MIT",
   "keywords": ["instagram", "reels", "tiktok", "plugins", "mcp", "security", "skills", "transcription"]
 }

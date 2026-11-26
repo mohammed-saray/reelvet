@@ -20,7 +20,7 @@
 ## التنصيب
 
 ```bash
-claude plugin marketplace add mohammed2345353/reelvet
+claude plugin marketplace add mohammed-saray/reelvet
 ```
 
 ```bash
