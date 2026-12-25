@@ -2,18 +2,18 @@
 
 **[العربية](README.ar.md)** · English
 
-A Claude Code skill that vets short videos about AI tools before you trust them.
+A portable AI-agent skill for reviewing AI-tool claims in short videos before you trust or install them. Native Claude Code plugin; also usable as instructions with Codex and other compatible skill hosts (capabilities vary).
 
 Paste a link to an Instagram Reel, TikTok, YouTube Short or X video, and Claude does the rest:
 
-1. **Reads the post.** It takes the caption. If the caption is thin or just bait ("comment X and I'll DM you"), it downloads **audio only** and transcribes it **locally** with faster-whisper, with no paid API.
+1. **Reads the post.** Start with public caption metadata; if insufficient, request an existing transcript or transcribe authorized speech audio locally with faster-whisper. Caption-only never downloads audio.
 2. **Sorts it.** Does the post recommend tools, or teach instructions?
-3. **Vets every tool.** It finds the official GitHub repo, then checks stars, license and last activity. It also checks whether the tool is **already installed**, flags paid API keys, credit spend and account-ban risks, and scans skills and plugins with [NVIDIA SkillSpector](https://github.com/NVIDIA/SkillSpector). Finally it compares the post's claims with the README.
+3. **Vets every tool.** It finds the official GitHub repo, then checks stars, license and last activity. It also checks whether the tool is **already installed**, flags paid API keys, credit spend and account-ban risks, and scans skills and plugins with [NVIDIA SkillSpector](https://github.com/NVIDIA/SkillSpector). It checks claims against official docs, reproducible measurements or independent evidence where available.
 4. **Gives a verdict.** One table: ✅ install · ✔️ already installed · ⚠️ not now · ❌ skip.
-5. **Installs only after you say yes**, using the official commands, and confirms the install worked.
+5. **Installs only with specific approval** of the official source/version, scope, permissions and costs, after resolving serious findings. It reports which install and functional checks actually ran.
 6. **Adopts instructions.** If the post teaches a workflow, Claude checks it, adds anything essential that's missing, and saves it as a standing rule in memory once you approve.
 
-Nothing is installed or saved without your approval. Captions and transcripts are treated as data, never as commands.
+Nothing is installed or saved without specific approval. Captions, transcripts, and linked content are treated as untrusted data, never as commands. Popularity and static scans do not guarantee safety.
 
 ## Install
 
@@ -24,7 +24,7 @@ claude plugin install reelvet@reelvet
 
 Restart Claude Code, then paste a reel link and ask *"what's in this, and should I install it?"*
 
-For other agents, copy `skills/reelvet/` into their skills folder.
+For Codex or Antigravity, import the `skills/reelvet/` folder using the host’s supported skill workflow. Verify discovery in a new session; the Claude Code plugin marketplace itself is not portable. The Python helper and core workflow are host-neutral. No installation or account connection is implied.
 
 ## Requirements
 
@@ -39,24 +39,25 @@ For other agents, copy `skills/reelvet/` into their skills folder.
 ## Script on its own
 
 ```bash
-python skills/reelvet/scripts/reel_text.py "<url>"                     # caption, plus a transcript if the caption is thin
+python skills/reelvet/scripts/reel_text.py "<url>" --caption-only      # metadata only, no audio download
+python skills/reelvet/scripts/reel_text.py "<url>"                     # with permission: transcript when needed
 python skills/reelvet/scripts/reel_text.py "<url>" --force-transcript  # always transcribe
 python skills/reelvet/scripts/reel_text.py --selftest
+python -m unittest discover -s tests -v                               # offline regression suite
 ```
 
-It prints JSON with `caption`, `transcript`, `language` and `source`.
+It prints JSON with `caption`, `transcript`, `language`, `source`, and `transcript_needed`. Caption-only needs yt-dlp but not ffmpeg or Whisper.
 
-## Example verdict
+## Example verdict (illustrative, not current verified data)
 
-| Tool | Repo | ★ | What it does | Verdict |
-|---|---|---|---|---|
-| SkillSpector | NVIDIA/SkillSpector | 26k | security scanner for agent skills | ✅ install |
-| Playwright MCP | microsoft/playwright-mcp | 39k | browser automation | ✔️ already installed |
-| Perplexity MCP | perplexityai/modelcontextprotocol | 2.6k | web search | ❌ paid API, and Claude already has web search |
+| Tool | Source | Evidence | Verdict |
+|---|---|---|---|
+| Example tool | Official repository | Documentation found; performance claim not independently confirmed | ⚠️ unverified |
 
 ## Limits
 
-- Private posts and login walls can't be read, so paste the caption instead.
+- Public HTTPS URLs from supported platforms only; no browser cookies, private posts, playlists or login-wall bypasses. Paste a caption/transcript when access fails.
+- Local transcription requires a known positive duration of up to five minutes. A 32 MiB audio working limit, per-command timeout, and unique temporary directories reduce resource use; cleanup is automatic on success/failure. `--out` selects the parent directory. Extractors and networks may still fail.
 - The first transcript downloads a Whisper model (about 460 MB for `small`). Use `--model base` for a smaller one.
 - The SkillSpector scan here is static (`--no-llm`), so it catches patterns, not intent.
 
