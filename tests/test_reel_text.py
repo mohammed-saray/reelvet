@@ -101,5 +101,55 @@ class ReelTextTests(unittest.TestCase):
         self.assertTrue(rv.needs_transcript("اكتب دليل بالكومنت " + LONG))
         self.assertFalse(rv.needs_transcript(LONG))
 
+    def test_arabic_comment_imperative_is_whole_word(self):
+        for text in ("علق بكلمة دليل", "علّق وأرسل لك", "وعلقوا تحت"):
+            with self.subTest(text=text):
+                self.assertTrue(rv.is_bait(text))
+        for text in ("فيما يتعلق بالأدوات", "الإعدادات المتعلقة بالمحرر"):
+            with self.subTest(text=text):
+                self.assertFalse(rv.is_bait(text))
+
+    def test_metadata_command_has_argument_boundary(self):
+        seen = []
+        def fake_run(cmd):
+            seen.append(cmd)
+            return subprocess.CompletedProcess(cmd, 0, json.dumps({"description": "x"}), "")
+        with patch.object(rv, "run", side_effect=fake_run):
+            rv.meta(URL)
+        cmd = seen[0]
+        for flag in ("--ignore-config", "--no-playlist", "--skip-download"):
+            self.assertIn(flag, cmd)
+        self.assertEqual(cmd[-2:], ["--", URL])
+
+    def test_metadata_rejects_invalid_or_non_object_json(self):
+        for stdout in ("not json", "[]", "null", json.dumps({"_type": "multi_video"})):
+            with self.subTest(stdout=stdout):
+                with patch.object(rv, "run", return_value=subprocess.CompletedProcess([], 0, stdout, "")):
+                    with self.assertRaises(SystemExit):
+                        rv.meta(URL)
+
+    def test_metadata_url_revalidated_without_running(self):
+        with patch.object(rv, "run") as runner:
+            with self.assertRaises(SystemExit):
+                rv.meta("https://example.com/v")
+            runner.assert_not_called()
+
+    def test_empty_transcript_is_still_needed(self):
+        with patch.object(rv, "transcribe", return_value=("   ", "en")):
+            data = self.cli(metadata={"description": ""})
+        self.assertEqual(data["source"], "caption+transcript")
+        self.assertTrue(data["transcript_needed"])
+
+    def test_non_string_caption_treated_as_empty(self):
+        data = self.cli(metadata={"description": ["not", "text"]}, extra=("--caption-only",))
+        self.assertEqual(data["caption"], "")
+        self.assertTrue(data["transcript_needed"])
+
+    def test_transcription_skipped_when_ffmpeg_missing(self):
+        with patch.object(rv, "transcribe") as transcription:
+            with self.assertRaises(SystemExit):
+                self.cli(metadata={"description": ""}, available=lambda tool: "found" if tool == "yt-dlp" else None)
+            transcription.assert_not_called()
+
 if __name__ == "__main__":
     unittest.main()

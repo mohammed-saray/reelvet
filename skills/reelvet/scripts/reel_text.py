@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Get the text of a short video post: its caption, or a local transcript when the caption is too thin.
 
-Usage:  python reel_text.py <url> [--out DIR] [--model small] [--force-transcript]
-Prints one JSON object: {url, uploader, caption, source, transcript, language}.
-Needs yt-dlp and ffmpeg on PATH; faster-whisper only when a transcript is needed.
+Usage:  python reel_text.py <url> [--caption-only | --force-transcript] [--out DIR] [--model small]
+Prints one JSON object: {url, uploader, caption, source, bait, transcript, language, transcript_needed}.
+Needs yt-dlp on PATH; ffmpeg and faster-whisper only when a local transcript is made.
+This reads caption metadata and, optionally, speech audio. It does not analyse the picture.
 """
 import argparse, json, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
@@ -23,7 +24,8 @@ MIN_CAPTION_WORDS = 25  # below this, a caption rarely carries the actual instru
 # "comment X and I'll DM you the link": the real steps are in the audio, not the caption
 BAIT = re.compile(
     r"\bcomment\b|\blink in (my )?bio\b|\bDM\b|\bsend you\b|\bin the comments\b"
-    r"|كومنت|كومينت|بالتعليق|علّق|علق|اكتب\s*«?\S+»?\s*(بال|في ال)?(كومنت|تعليق)"
+    # whole-word "comment" imperative only: a bare substring also matches "يتعلق" (relates to)
+    r"|كومنت|كومينت|بالتعليق|(?<!\w)[وف]?علّ?ق(?:وا)?(?!\w)|اكتب\s*«?\S+»?\s*(بال|في ال)?(كومنت|تعليق)"
     r"|على الخاص|بالخاص|بالبايو|ببعتلك|ابعتلك|أرسلك|ارسلك|اترك تعليق",
     re.IGNORECASE)
 
@@ -139,7 +141,8 @@ def main():
         with tempfile.TemporaryDirectory(prefix="reelvet-", dir=parent) as scratch:
             res["transcript"], res["language"] = transcribe(a.url, Path(scratch), a.model)
         res["source"] = "caption+transcript"
-        res["transcript_needed"] = False
+        # an empty transcript (music only, silence) is not evidence; keep asking for text
+        res["transcript_needed"] = not (res["transcript"] or "").strip()
     sys.stdout.reconfigure(encoding="utf-8")
     print(json.dumps(res, ensure_ascii=False, indent=2))
 
@@ -154,6 +157,7 @@ if __name__ == "__main__":
         assert needs_transcript("اكتب دليل بالكومنت وببعتلك كل خطوات الإعداد " + long_text)
         assert needs_transcript(long_text + " اكتب «website» بالكومنتات")
         assert not is_bait("Install it with npm and restart the editor")
+        assert not is_bait("فيما يتعلق بالأدوات") and is_bait("علق بكلمة دليل")
         print("selftest ok")
     else:
         main()
